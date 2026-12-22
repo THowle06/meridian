@@ -1,3 +1,3 @@
-from app.models import Task
+from app.models.task import Task
 
 __all__ = ["Task"]
