@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import verify_db_connection
+from app.routers.tasks import router as tasks_router
 
 
 @asynccontextmanager
@@ -26,6 +27,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register feature routers
+app.include_router(tasks_router)
 
 
 @app.get("/health", tags=["system"])
