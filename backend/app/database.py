@@ -1,7 +1,8 @@
 import os
 
+from collections.abc import Generator
 from dotenv import load_dotenv
-from sqlmodel import create_engine, text
+from sqlmodel import Session, create_engine, text
 
 # Load environment variables from backend/.env into os.environ
 load_dotenv()
@@ -28,3 +29,9 @@ def verify_db_connection() -> None:
     """Run a lightweight query to confirm the Neon database is reachable."""
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
+
+
+def get_session() -> Generator[Session, None, None]:
+    """FastAPI dependency that yields a scoped database session per request."""
+    with Session(engine) as session:
+        yield session
