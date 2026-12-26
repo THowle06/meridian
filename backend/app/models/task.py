@@ -18,6 +18,9 @@ class Task(SQLModel, table=True):
     # UUID primary key generated automatically on insert
     id: UUID = Field(default_factory=uuid4, primary_key=True)
 
+    # Owner of this task; indexed for fast per-user task queries
+    user_id: UUID = Field(foreign_key="users.id", index=True, nullable=False)
+
     # Required short title (indexed for faster lookups/filtering later)
     title: str = Field(max_length=255, nullable=False)
 
