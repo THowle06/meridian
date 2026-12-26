@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Badge, Center, Container, Group, InlineStyles, Loader, SegmentedControl, Stack, Text, Title, } from "@mantine/core";
+import { Alert, Badge, Center, Container, Group, Loader, SegmentedControl, Stack, Text, Title, } from "@mantine/core";
 import { checkApiHealth, createTask, deleteTask, fetchTasks, updateTask, type Task } from "./api/tasks";
 import { TaskQuickAdd } from "./components/TaskQuickAdd";
 import { TaskItem } from "./components/TaskItem";
