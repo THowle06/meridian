@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -19,10 +20,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Meridian API", version="0.1.0", lifespan=lifespan)
 
-# Allow the local Vite frontend dev server to make cross-origin requests to this API
+# Read comma-separated allowed origins from env, defaulting to local Vite dev server
+raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+allowed_origins = [
+    origin.strip() for origin in raw_origins.split(",") if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
