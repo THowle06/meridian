@@ -4,7 +4,7 @@ from logging.config import fileConfig
 from alembic import context
 
 # Import all models here so SQLModel.metadata registers their tables for autogenerate
-from app.models import Task  # noqa: F401
+from app.models import Task, User  # noqa: F401
 from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
