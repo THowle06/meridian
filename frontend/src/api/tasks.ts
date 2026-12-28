@@ -1,3 +1,9 @@
+import {
+    extractErrorMessage,
+    getStoredToken,
+    UNAUTHORIZED_EVENT
+} from "./auth"
+
 // Base URL for the FastAPI backend (configured in frontend/.env)
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const TASKS_URL = `${API_URL}/api/v1/tasks`;
@@ -26,12 +32,30 @@ export interface TaskUpdate {
 }
 
 /**
- * Helper to parse JSON responses and throw readable errors on non-2xx status codes.
+ * Build headers with the stored JWT Bearer token.
+ */
+function authHeaders(includeJson = false): HeadersInit {
+    const headers: Record<string, string> = {};
+    const token = getStoredToken();
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+    }
+    if (includeJson) {
+        headers["Content-Type"] = "application/json";
+    }
+    return headers;
+}
+
+/**
+ * Parse JSON responses, auto-triggering logout on 401 Unauthorized.
  */
 async function handleResponse<T>(response: Response): Promise<T> {
+    if (response.status === 401) {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+        throw new Error("Session expired. Please log in again.");
+    }
     if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || `Request failed with status ${response.status}`);
+        throw new Error(await extractErrorMessage(response));
     }
     return response.json() as Promise<T>;
 }
@@ -48,7 +72,9 @@ export async function checkApiHealth(): Promise<boolean> {
  * Fetch all tasks ordered newest-first (GET /api/v1/tasks).
  */
 export async function fetchTasks(): Promise<Task[]> {
-    const response = await fetch(TASKS_URL);
+    const response = await fetch(TASKS_URL, {
+        headers: authHeaders(),
+    });
     return handleResponse<Task[]>(response);
 }
 
@@ -58,7 +84,7 @@ export async function fetchTasks(): Promise<Task[]> {
 export async function createTask(payload: TaskCreate): Promise<Task> {
     const response = await fetch(TASKS_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(true),
         body: JSON.stringify(payload),
     });
     return handleResponse<Task>(response);
@@ -70,7 +96,7 @@ export async function createTask(payload: TaskCreate): Promise<Task> {
 export async function updateTask(id: string, payload: TaskUpdate): Promise<Task> {
     const response = await fetch(`${TASKS_URL}/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(true),
         body: JSON.stringify(payload),
     });
     return handleResponse<Task>(response);
@@ -82,8 +108,13 @@ export async function updateTask(id: string, payload: TaskUpdate): Promise<Task>
 export async function deleteTask(id: string): Promise<void> {
     const response = await fetch(`${TASKS_URL}/${id}`, {
         method: "DELETE",
+        headers: authHeaders(),
     });
+    if (response.status === 401) {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+        throw new Error("Session expired. Please log in again.");
+    }
     if (!response.ok) {
-        throw new Error(`Failed to delete task (HTTP ${response.status})`);
+        throw new Error(await extractErrorMessage(response));
     }
 }
