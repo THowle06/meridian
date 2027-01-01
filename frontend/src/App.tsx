@@ -1,22 +1,51 @@
 import { useEffect, useState } from "react";
-import { Alert, Badge, Center, Container, Group, Loader, SegmentedControl, Stack, Text, Title, } from "@mantine/core";
-import { checkApiHealth, createTask, deleteTask, fetchTasks, updateTask, type Task } from "./api/tasks";
+import {
+  Alert,
+  Badge,
+  Button,
+  Center,
+  Container,
+  Group,
+  Loader,
+  SegmentedControl,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
+import {
+  checkApiHealth,
+  createTask,
+  deleteTask,
+  fetchTasks,
+  updateTask,
+  type Task
+} from "./api/tasks";
+import { AuthForm } from "./components/AuthForm";
 import { TaskQuickAdd } from "./components/TaskQuickAdd";
 import { TaskItem } from "./components/TaskItem";
+import { useAuth } from "./context/AuthContext";
 
 type TaskFilter = 'all' | 'active' | 'completed';
 
 export default function App() {
+  const { user, loading: authLoading, logout } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<TaskFilter>('all');
-  const [loading, setLoading] = useState(true);
+  const [loadingTasks, setLoadingTasks] = useState(true);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Load initial tasks and check API health on mount
+  // Load tasks whenever the authenticated user changes
   useEffect(() => {
+    if (!user) {
+      setTasks([]);
+      setError(null);
+      return;
+    }
+
     async function loadInitialData() {
       try {
+        setLoadingTasks(true);
         setError(null);
         const [healthy, data] = await Promise.all([checkApiHealth(), fetchTasks()]);
         setApiOnline(healthy);
@@ -25,12 +54,24 @@ export default function App() {
         setApiOnline(false);
         setError(err instanceof Error ? err.message : 'Failed to load tasks from API.');
       } finally {
-        setLoading(false);
+        setLoadingTasks(false);
       }
     }
 
     loadInitialData();
-  }, []);
+  }, [user]);
+
+  if (authLoading) {
+    return (
+      <Center h="100vh">
+        <Loader size="md" />
+      </Center>
+    );
+  }
+
+  if (!user) {
+    return <AuthForm />;
+  }
 
   async function handleAddTask(title: string) {
     try {
@@ -39,7 +80,7 @@ export default function App() {
       // Prepend new task to match backend's created_at DESC ordering
       setTasks((prev) => [created, ...prev]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update task.");
+      setError(err instanceof Error ? err.message : "Failed to create task.");
     }
   }
 
@@ -79,10 +120,21 @@ export default function App() {
       <Stack gap="lg">
         {/* Header */}
         <Group justify="space-between" align="center">
-          <Title order={1}>Meridian</Title>
-          <Badge color={badgeColor} variant="light" size="lg">
-            {badgeLabel}
-          </Badge>
+          <Group gap="sm" align="center">
+            <Title order={1}>Meridian</Title>
+            <Badge color={badgeColor} variant="light" size="lg">
+              {badgeLabel}
+            </Badge>
+          </Group>
+
+          <Group gap="sm" align="center">
+            <Text size="sm" c="dimmed">
+              {user.email}
+            </Text>
+            <Button variant="subtle" color="gray" size="xs" onClick={logout}>
+              Log out
+            </Button>
+          </Group>
         </Group>
 
         {/* Quick-Add Input */}
@@ -112,7 +164,7 @@ export default function App() {
         </Group>
 
         {/* Task List */}
-        {loading ? (
+        {loadingTasks ? (
           <Center py="xl">
             <Loader size="sm" />
           </Center>
